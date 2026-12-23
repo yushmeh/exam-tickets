@@ -19,27 +19,81 @@ file = 'data.csv'
 # Загрузите data.csv в таблицу df. Выведите первые пять строк, типы столбцов, число пропусков по столбцам и число полных повторов. Удалите повторы. Заполните пропуски homework средним по этому столбцу после удаления повторов. Проверьте результат.
 
 # %%
-# Ваш код. Итоговую таблицу назовите df.
+df = pd.read_csv(file)
+
+print("Первые пять строк:")
+print(df.head())
+
+print("\nТипы столбцов:")
+print(df.dtypes)
+
+print("\nПропуски:")
+print(df.isnull().sum())
+
+print("\nКоличество дубликатов:", df.duplicated().sum())
+
+df = df.drop_duplicates()
+
+df['homework'] = df['homework'].fillna(df['homework'].mean())
+
+print("\nПропуски после обработки:")
+print(df.isnull().sum())
+
+print("\nКоличество строк после очистки:", len(df))
 
 # %% [markdown]
 # ## 2. Анализ данных · 10 баллов
 # Найдите среднюю посещаемость, максимум часов подготовки, число и процент сдавших. Выведите ID всех, у кого посещаемость строго ниже 50%, и их количество. Объясните, почему этим студентам стоит предложить консультацию.
 
 # %%
-# Ваш код
+mean_attendance = df['attendance'].mean()
+max_hours = df['study_hours'].max()
+
+passed_count = (df['passed'] == 1).sum()
+passed_percent = (df['passed'] == 1).mean() * 100
+
+low_attendance = df[df['attendance'] < 50]
+
+print("Средняя посещаемость:", round(mean_attendance, 2), "%")
+print("Максимум часов подготовки:", max_hours)
+print("Количество сдавших:", passed_count)
+print("Процент сдавших:", round(passed_percent, 2), "%")
+
+print("ID студентов с посещаемостью ниже 50%:")
+print(low_attendance['student_id'].tolist())
+
+print("Количество таких студентов:", len(low_attendance))
 
 # %% [markdown]
-# **Ваш вывод о посещаемости:** …
+# **Ваш вывод о посещаемости:** Средняя посещаемость студентов составляет 65,34%. Максимальное время подготовки — 16 часов в неделю. Экзамен сдали 38 студентов, что составляет 47,5%. У 17 студентов посещаемость ниже 50%. Им рекомендуется предложить дополнительные консультации, поскольку низкая посещаемость может привести к пробелам в знаниях и снижению успеваемости.
 
 # %% [markdown]
 # ## 3. Визуализация · 10 баллов
 # Постройте гистограмму посещаемости и столбчатую диаграмму числа сдавших и не сдавших. Добавьте названия, подписи осей и понятные метки классов. Запишите по одному выводу с числом для каждого графика.
 
 # %%
-# Ваши графики
+plt.figure(figsize=(9, 5))
+plt.hist(df['attendance'], bins=10, edgecolor='black')
+plt.title('Распределение посещаемости студентов')
+plt.xlabel('Посещаемость (%)')
+plt.ylabel('Количество студентов')
+plt.grid(axis='y', alpha=0.3)
+plt.show()
+
+results = df['passed'].value_counts().reindex([1, 0], fill_value=0)
+
+plt.figure(figsize=(7, 5))
+plt.bar(['Сдали', 'Не сдали'], [results[1], results[0]],
+        edgecolor='black')
+plt.title('Результаты экзамена')
+plt.xlabel('Результат')
+plt.ylabel('Количество студентов')
+plt.show()
 
 # %% [markdown]
-# **Два вывода:** …
+# **Два вывода:**
+# 1. Гистограмма показывает распределение посещаемости студентов. Средняя посещаемость составляет 65,34%.
+# 2. Экзамен сдали 38 студентов, а 42 студента не сдали. Количество не сдавших немного превышает количество сдавших.
 
 # %% [markdown]
 # ## 4. Кластеризация и классификация · 10 баллов
@@ -49,17 +103,17 @@ file = 'data.csv'
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 # Впишите названия двух столбцов и число групп.
-group_data = df[['____', '____']].copy()
+group_data = df[['attendance', 'study_hours']].copy()
 scaled = StandardScaler().fit_transform(group_data)
-km = KMeans(n_clusters=____, n_init=10, random_state=42)
+km = KMeans(n_clusters=3, n_init=10, random_state=42)
 group_data['cluster'] = km.fit_predict(scaled)
 # Впишите метод подсчёта частот значений.
-print(group_data['cluster'].____())
+print(group_data['cluster'].value_counts())
 summary = group_data.groupby('cluster')['attendance'].mean()
 print(summary)
 
 # %% [markdown]
-# **Номер группы и средняя посещаемость:** …
+# **Номер группы и средняя посещаемость:** Группа №2 имеет самую низкую среднюю посещаемость — 48,91%. В ней находятся 32 студента. Им рекомендуется предложить дополнительные консультации для улучшения посещаемости и подготовки к экзамену.
 
 # %%
 from sklearn.model_selection import train_test_split
@@ -72,15 +126,15 @@ from sklearn.metrics import accuracy_score
 source = pd.read_csv(file).drop_duplicates()
 features = ['attendance', 'homework', 'study_hours']
 X = source[features]
-y = source['____']
+y = source['passed']
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.25, stratify=y, random_state=42)
 imputer = SimpleImputer(strategy='mean')
 scaler = StandardScaler()
 train = scaler.fit_transform(imputer.fit_transform(X_train))
 test = scaler.transform(imputer.transform(X_test))
-tree3 = DecisionTreeClassifier(max_depth=____, random_state=42)
-tree3.____(train, y_train)
+tree3 = DecisionTreeClassifier(max_depth=3, random_state=42)
+tree3.fit(train, y_train)
 
 # %% [markdown]
 # ## 5. Прогнозирование · 10 баллов
@@ -88,25 +142,34 @@ tree3.____(train, y_train)
 # Посещаемость — 82%, выполнено работ — 10, подготовка — 14 ч.
 
 # %%
-tree5 = DecisionTreeClassifier(max_depth=____, random_state=42)
-tree5.____(train, y_train)
+tree5 = DecisionTreeClassifier(max_depth=5, random_state=42)
+tree5.fit(train, y_train)
 lr = LogisticRegression(max_iter=1000)
 lr.fit(train, y_train)
 models = {'tree3': tree3, 'tree5': tree5, 'lr': lr}
 scores = {}
 for name, model in models.items():
-    prediction = model.____(test)
-    scores[name] = accuracy_score(y_test, ____)
+    prediction = model.predict(test)
+    scores[name] = accuracy_score(y_test, prediction)
     print(name, scores[name])
 
 # %%
 # Перенесите три числа из билета в порядке attendance, homework, study_hours.
-student = pd.DataFrame([[____, ____, ____]], columns=features)
+student = pd.DataFrame([[82, 10, 14]], columns=features)
 prepared = scaler.transform(imputer.transform(student))
 # Введите ключ лучшей модели из словаря models.
-best = models['____']
-result = best.____(prepared)[0]
-print('Прогноз', result)
+best = models['lr']
+result = best.predict(prepared)[0]
+print("Прогноз:", result)
 
 # %% [markdown]
-# **Ваш выбор, смысл прогноза, достижение ориентира и рекомендация преподавателю:** …
+# **Ваш выбор, смысл прогноза, достижение ориентира и рекомендация преподавателю:**
+# Для классификации были использованы три модели: дерево решений глубины 3, дерево решений глубины 5 и логистическая регрессия.
+#
+#Результаты Accuracy:
+#- DecisionTree (depth=3) — 0.80 (80%).
+#- DecisionTree (depth=5) — 0.85 (85%).
+#- LogisticRegression — 0.95 (95%).
+#Наилучший результат показала логистическая регрессия с Accuracy 95%, что превышает требуемый порог 75%.
+#
+#Для нового студента с параметрами посещаемость 82%, домашняя работа 10, время подготовки 14 часов модель предсказала результат 1. Это означает, что студент, вероятнее всего, сдаст экзамен.
